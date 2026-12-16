@@ -17,6 +17,7 @@
 
 .DS_Store
 .idea/
+.local/
 /target/
 /sdk/java/**/.flattened-pom.xml
 /sdk/rust/target/

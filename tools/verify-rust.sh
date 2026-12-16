@@ -116,18 +116,7 @@ TENON_TEST_RUNNER_BINARY="${verification_directory}/tenon" \
 
 # Link a real business entrypoint against the SDK's default library before
 # enabling its test exports. The fixture source uses only the author API.
-cargo build --manifest-path sdk/rust/Cargo.toml --package tenon-plugin-sdk --lib --locked --message-format=json |
-  python3 -c 'import json, subprocess, sys
-from pathlib import Path
-for line in sys.stdin:
-    message = json.loads(line)
-    if (message.get("reason") == "compiler-artifact" and message["target"]["name"] == "tenon_plugin_sdk"):
-        library = next(Path(path) for path in message["filenames"] if path.endswith(".rlib"))
-        dependencies = library.parent / "deps"
-        for capability in ["source", "sink", "source_and_sink"]:
-            subprocess.run(["rustc", "--edition=2024", f"sdk/rust/plugin-sdk/tests/support/{capability}_process_fixture.rs",
-                            "--extern", f"tenon_plugin_sdk={library}", "-L", f"dependency={dependencies}",
-                            "-o", str(Path(sys.argv[1]) / capability)], check=True)' "${verification_directory}"
+python3 tools/validate-rust-test-layout.py --compile-sdk-fixtures "${verification_directory}"
 test -x "${verification_directory}/source"
 test -x "${verification_directory}/sink"
 test -x "${verification_directory}/source_and_sink"

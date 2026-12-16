@@ -61,7 +61,6 @@ use tokio::signal::unix::{Signal, SignalKind, signal};
 
 /// Parses startup, restores private state, and runs until an operating-system
 /// shutdown request or a fatal Runner invariant failure.
-#[must_use]
 pub(crate) fn run_from_arguments(
     arguments: impl IntoIterator<Item = OsString>,
     initialize: impl FnOnce(&RunnerConfig) -> Result<RunnerHooks, Box<dyn Error>>,

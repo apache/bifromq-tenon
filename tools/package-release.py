@@ -81,13 +81,13 @@ def source_files():
 
 def dependency_licenses(target: str, about: str):
     version = run(about, "--version").strip()
-    if version != "cargo-about 0.9.2":
-        raise ValueError("Install cargo-about 0.9.2 with --locked --features cli")
+    if version != "cargo-about 0.9.3":
+        raise ValueError("Install cargo-about 0.9.3 with --locked --features cli")
     report = json.loads(run(
         about, "generate", "--locked", "--fail", "--format", "json",
         "--target", target, "--config", str(ROOT / "tools/release-about.toml"),
     ))
-    sections = []
+    license_ids = {}
     dependencies = set()
     for license in report["licenses"]:
         crates = [entry["crate"] for entry in license["used_by"] if entry["crate"]["source"]]
@@ -97,7 +97,10 @@ def dependency_licenses(target: str, about: str):
             raise ValueError(f"Unverified license text for {crates[0]['name']}: {license['id']}")
         names = sorted({crate["name"] + " " + crate["version"] for crate in crates})
         dependencies.update(names)
-        sections.append("\n".join(names) + "\nLicense: " + license["id"] + "\n\n" + license["text"])
+        # A composite LICENSE (such as AWS-LC's) can cover several license IDs.
+        license_ids.setdefault(("\n".join(names), license["text"]), []).append(license["id"])
+    sections = [f"{names}\nLicense: {', '.join(ids)}\n\n{text}"
+                for (names, text), ids in license_ids.items()]
     metadata = json.loads(run("cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", target))
     lua, = (package for package in metadata["packages"] if package["name"] == "lua-src")
     lua_header, = Path(lua["manifest_path"]).parent.glob("lua-5.5.*/lua.h")

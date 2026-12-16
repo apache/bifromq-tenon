@@ -29,8 +29,9 @@ use super::{
     create_catchable_api_wrapper_factory, finish_api_call, proxy_backing,
     publish_readonly_namespace, record_vm_error,
 };
+use crate::strict_jsonc::STRICT_JSON_OPTIONS;
 use jsonc_parser::ast::Value as JsonValue;
-use jsonc_parser::{CollectOptions, ParseOptions, parse_to_ast};
+use jsonc_parser::{CollectOptions, parse_to_ast};
 use mlua::{AnyUserData, Function, Lua, LuaString, Table, UserData, Value};
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -38,16 +39,6 @@ use std::ffi::c_void;
 use std::fmt::Write as _;
 use std::rc::Rc;
 use std::str::from_utf8;
-
-const STRICT_JSON_OPTIONS: ParseOptions = ParseOptions {
-    allow_comments: false,
-    allow_loose_object_property_names: false,
-    allow_trailing_commas: false,
-    allow_missing_commas: false,
-    allow_single_quoted_strings: false,
-    allow_hexadecimal_numbers: false,
-    allow_unary_plus_numbers: false,
-};
 
 const MAX_JSON_NESTING_DEPTH: usize = 128;
 const DECODE_INPUT_TYPE_ERROR: &str = "json.decode input must be a string";

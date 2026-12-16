@@ -45,7 +45,7 @@ trusted management interface.
 The Runner is licensed under Apache License 2.0. The accompanying LICENSE,
 NOTICE, DEPENDENCIES and licenses/third-party.txt describe this distribution.
 
-The Runner uses cryptographic software, including rustls and ring, for TLS.
+The Runner uses cryptographic software, including rustls and AWS-LC, for TLS.
 Local rules may apply to the import, use and redistribution of cryptographic
 software. Consult the Apache Software Foundation export information at
 https://www.apache.org/licenses/exports/ and applicable local requirements.

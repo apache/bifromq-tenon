@@ -59,6 +59,15 @@ fn tls12_and_tls13_both_validate_the_complete_certificate_chain() -> io::Result<
         )?;
         assert_eq!(response.status, 200);
         assert_eq!(stream.conn.protocol_version(), Some(version.version));
+        if version.version == rustls::ProtocolVersion::TLSv1_3 {
+            assert_eq!(
+                stream
+                    .conn
+                    .negotiated_key_exchange_group()
+                    .map(|group| group.name()),
+                Some(rustls::NamedGroup::X25519MLKEM768)
+            );
+        }
         assert_eq!(stream.conn.alpn_protocol(), Some(b"http/1.1".as_slice()));
         assert_eq!(stream.conn.peer_certificates().map(<[_]>::len), Some(2));
     }
@@ -80,9 +89,10 @@ fn https_requires_trust_and_the_correct_server_name_and_never_serves_plaintext()
             "wrong.example",
         ),
         (
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            runner_http_support::tls_client_config_with_roots(
+                rustls::DEFAULT_VERSIONS,
+                rustls::RootCertStore::empty(),
+            )?,
             "localhost",
         ),
     ] {

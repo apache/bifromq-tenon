@@ -55,7 +55,7 @@ See [`config.schema.json`](config.schema.json) for all settings. Omit `source`, 
 }
 ```
 
-`endpoint` accepts `mqtt://` and `mqtts://` URLs. The plugin uses MQTT 5; TLS uses the platform trust store. Set `clientIdPrefix` so that all channel client IDs are unique on the broker. Sink records use the client with the same channel index.
+`endpoint` accepts `mqtt://` and `mqtts://` URLs. The plugin uses MQTT 5. For `mqtts://`, Rustls uses AWS-LC, supports TLS 1.2 and 1.3, and verifies the broker against the platform trust store by default. Set `clientIdPrefix` so that all channel client IDs are unique on the broker. Sink records use the client with the same channel index.
 
 A new plugin process starts a clean MQTT session. Reconnects within that process use `session.cleanStart` (default `false`) and the configured session expiry (default 24 hours). A process restart discards the prior broker session and its queued offline messages.
 

@@ -42,7 +42,7 @@ This repository contains the Runner, IPC implementations, language SDKs (includi
 
 ## Build and try
 
-The Rust toolchain is pinned in [rust-toolchain.toml](rust-toolchain.toml). Install Rust through rustup, a native C compiler and linker, and Python 3 with `jsonschema==4.23.0` for contract checks. The Rust workspace builds its vendored Lua runtime and Protocol Buffers tools.
+The Rust toolchain is pinned in [rust-toolchain.toml](rust-toolchain.toml). Install Rust through rustup, a native C compiler and linker, and Python 3 with `jsonschema==4.23.0` for contract checks. The Rust workspace builds its vendored Lua runtime and AWS-LC cryptography library and uses bundled Protocol Buffers tools. Install CMake if the AWS-LC build requires it for your target.
 
 ```sh
 cargo build --locked --bin tenon
