@@ -29,6 +29,9 @@ fn escaped_duplicate_keys_and_nonstandard_json_are_rejected() {
         r#"{'a':1}"#,
         r#"{"a":+1}"#,
         r#"{"a":0x10}"#,
+        r#"{"a":.5}"#,
+        r#"{"a":NaN}"#,
+        r#"{"a":"\x41"}"#,
         r#"{"a":1 "b":2}"#,
     ] {
         assert!(parse_json(input.as_bytes()).is_err(), "{input}");

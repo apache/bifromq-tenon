@@ -19,7 +19,7 @@
 name = "{{ project-name }}"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 license = "Apache-2.0"
 publish = false
 
@@ -33,8 +33,8 @@ interface = "{{ interface }}"
 tenon-plugin-sdk = "=0.1.0"
 
 [build-dependencies]
-prost-build = "=0.14.4"
-protoc-bin-vendored = "=3.2.0"
+prost-build = "=0.14.6"
+protoc-bin-vendored = "=3.3.0"
 {% if interface != "source" %}
 [dev-dependencies]
 tempfile = "=3.27.0"

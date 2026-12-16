@@ -126,7 +126,17 @@ pub(crate) fn tls_client_config(
                 .map_err(io::Error::other)?,
         )
         .map_err(io::Error::other)?;
-    let mut config = rustls::ClientConfig::builder_with_protocol_versions(versions)
+    tls_client_config_with_roots(versions, roots)
+}
+
+pub(crate) fn tls_client_config_with_roots(
+    versions: &[&'static rustls::SupportedProtocolVersion],
+    roots: rustls::RootCertStore,
+) -> io::Result<rustls::ClientConfig> {
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let mut config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_protocol_versions(versions)
+        .map_err(io::Error::other)?
         .with_root_certificates(roots)
         .with_no_client_auth();
     config.alpn_protocols = vec![b"http/1.1".to_vec()];

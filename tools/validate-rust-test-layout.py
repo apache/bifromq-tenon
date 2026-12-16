@@ -88,29 +88,45 @@ def validate_source(source: str, relative: Path) -> list[str]:
     return failures
 
 
-def library_metadata(features: list[str], manifest: str, package: str) -> Path:
-    command = ["cargo", "check", "--manifest-path", manifest, "--package", package, "--lib", "--locked",
-               "--message-format=json", *features]
-    result = subprocess.run(command, cwd=REPOSITORY_ROOT, text=True, stdout=subprocess.PIPE)
-    if result.returncode:
-        print(result.stdout, file=sys.stderr)
-        raise RuntimeError("Library compilation failed")
-    for line in result.stdout.splitlines():
+def library_args(manifest: str, package: str, *, link: bool = False, features: tuple[str, ...] = ()) -> list[str]:
+    crate = package.replace("-", "_")
+    command = ["cargo", "build" if link else "check", "--manifest-path", manifest, "--package", package,
+               "--lib", "--locked", "--message-format=json-render-diagnostics", *features]
+    output = subprocess.check_output(command, cwd=REPOSITORY_ROOT, text=True)
+    # Cargo can put each dependency in a separate directory. Only search artifacts
+    # from this invocation, never other feature sets left in the build cache.
+    directories = set()
+    library = None
+    for line in output.splitlines():
         message = json.loads(line)
-        if (message.get("reason") == "compiler-artifact"
-                and message["target"]["name"] == package.replace("-", "_")
-                and "lib" in message["target"]["kind"]):
-            return next(Path(name) for name in message["filenames"] if name.endswith(".rmeta"))
-    raise RuntimeError(f"Cargo did not report the {package} library metadata")
+        if message["reason"] != "compiler-artifact":
+            continue
+        target = message["target"]
+        if target["name"] == crate and "lib" in target["kind"]:
+            suffix = ".rlib" if link else ".rmeta"
+            library = next(name for name in message["filenames"] if name.endswith(suffix))
+        else:
+            directories.update(Path(name).parent for name in message["filenames"]
+                               if name.endswith((".rmeta", ".rlib", ".so", ".dylib")))
+    if library is None:
+        raise RuntimeError(f"Cargo did not report the {package} library")
+    return ["--extern", f"{crate}={library}", *(f"-Ldependency={path}" for path in sorted(directories))]
 
 
-def compile_caller(directory: Path, library: Path, source: str, crate: str) -> subprocess.CompletedProcess:
+def compile_sdk_fixtures(directory: Path) -> None:
+    args = library_args("sdk/rust/Cargo.toml", "tenon-plugin-sdk", link=True)
+    for capability in ("source", "sink", "source_and_sink"):
+        source = f"sdk/rust/plugin-sdk/tests/support/{capability}_process_fixture.rs"
+        subprocess.run(["rustc", "--edition=2024", source, *args, "-o", str(directory / capability)],
+                       cwd=REPOSITORY_ROOT, check=True)
+
+
+def compile_caller(directory: Path, args: list[str], source: str) -> subprocess.CompletedProcess:
     caller = directory / "caller.rs"
     caller.write_text(source, encoding="utf-8")
     return subprocess.run(
         ["rustc", "--edition=2024", "--crate-type=lib", "--emit=metadata",
-         "--error-format=json", "--extern", f"{crate}={library}",
-         "-L", f"dependency={library.parent}", "-o", str(directory / "caller.rmeta"), str(caller)],
+         "--error-format=json", *args, "-o", str(directory / "caller.rmeta"), str(caller)],
         cwd=REPOSITORY_ROOT, text=True, capture_output=True,
     )
 
@@ -125,13 +141,13 @@ def validate_compile_boundary() -> None:
         directory = Path(temporary)
         for manifest, package, formal_source, test_module, internal_exports in packages:
             crate = package.replace("-", "_")
-            library = library_metadata([], manifest, package)
-            formal = compile_caller(directory, library, formal_source, crate)
+            args = library_args(manifest, package)
+            formal = compile_caller(directory, args, formal_source)
             if formal.returncode:
                 raise RuntimeError(f"Default public API import failed: {formal.stderr}")
             for name in [test_module, *internal_exports]:
                 source = f"pub use {crate}::{name};"
-                hidden = compile_caller(directory, library, source, crate)
+                hidden = compile_caller(directory, args, source)
                 diagnostics = [json.loads(line) for line in hidden.stderr.splitlines()]
                 errors = [entry for entry in diagnostics if entry.get("code") is not None
                           and entry.get("level") == "error"]
@@ -139,9 +155,9 @@ def validate_compile_boundary() -> None:
                         or errors[0]["code"]["code"] != "E0432"
                         or f"unresolved import `{crate}::{name}`" not in errors[0]["message"]):
                     raise RuntimeError(f"Expected the missing export error E0432: {hidden.stderr}")
-            library = library_metadata(["--features", "repository-test-support"], manifest, package)
+            args = library_args(manifest, package, features=("--features", "repository-test-support"))
             source = f"pub use {crate}::{test_module};"
-            enabled = compile_caller(directory, library, source, crate)
+            enabled = compile_caller(directory, args, source)
             if enabled.returncode:
                 raise RuntimeError(f"Explicit test API import failed: {enabled.stderr}")
     print("Rust test boundary compilation passed: default APIs available, test APIs absent, feature APIs available")
@@ -149,8 +165,13 @@ def validate_compile_boundary() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--compile-boundary", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--compile-boundary", action="store_true")
+    mode.add_argument("--compile-sdk-fixtures", type=Path, metavar="DIRECTORY")
     arguments = parser.parse_args()
+    if arguments.compile_sdk_fixtures:
+        compile_sdk_fixtures(arguments.compile_sdk_fixtures.resolve())
+        return 0
     failures = [
         failure
         for root in SOURCE_ROOTS

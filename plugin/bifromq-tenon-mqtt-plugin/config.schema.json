@@ -66,6 +66,26 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 2
+              },
+              "userProperties": {
+                "type": "array",
+                "description": "MQTT 5 User Properties included in SUBSCRIBE. Array order and repeated names are preserved.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  }
+                }
               }
             }
           }

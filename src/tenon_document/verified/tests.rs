@@ -170,7 +170,7 @@ fn resource_limit_verifier_preserves_exact_values_across_numeric_notations() -> 
 }
 
 #[test]
-#[ignore = "jsonschema 0.53.0 rounds the decimal u64 upper bound before comparison"]
+#[ignore = "jsonschema 0.66.1 rejects the decimal representation of u64::MAX"]
 fn resource_limit_extreme_decimal_upper_bound_is_an_equivalent_integer() -> io::Result<()> {
     let verifier = verifier()?;
     let mut document = self_route();
@@ -541,7 +541,6 @@ fn rejects_parallelism_above_ten_without_rounding_down() -> io::Result<()> {
 }
 
 #[test]
-#[ignore = "upstream jsonschema panics on 1e400"]
 fn rejects_huge_parallelism_without_panicking() -> io::Result<()> {
     assert_invalid_parallelism(&verifier()?, "1e400")
 }

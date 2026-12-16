@@ -19,7 +19,7 @@
 name = "bifromq-tenon-mqtt-plugin"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 license = "Apache-2.0"
 publish = false
 
@@ -33,23 +33,25 @@ interface = "source-and-sink"
 futures-util.workspace = true
 flume = { version = "=0.12.0", optional = true }
 tenon-plugin-sdk = { path = "../../sdk/rust/plugin-sdk", version = "0.1.0" }
-rumqttc = { package = "rumqttc-v5-next", version = "=0.34.0", default-features = false, features = ["use-rustls-no-provider"] }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
-tokio = { version = "=1.53.1", default-features = false, features = ["rt", "sync", "time"] }
+rumqttc = { package = "rumqttc-v5-next", version = "=0.34.0", default-features = false, features = ["use-rustls-aws-lc"] }
+# Standalone builds need the same Rustls features as the Runner, including TLS 1.2.
+rustls.workspace = true
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["arbitrary_precision"] }
+tokio = { version = "=1.54.2", default-features = false, features = ["rt", "sync", "time"] }
 tokio-util.workspace = true
-url = "=2.5.7"
+url = "=2.5.9"
 
 [build-dependencies]
-prost-build = "=0.14.4"
-protoc-bin-vendored = "=3.2.0"
+prost-build = "=0.14.6"
+protoc-bin-vendored = "=3.3.0"
 
 [dev-dependencies]
 tenon-ipc.workspace = true
 tenon-plugin-sdk = { path = "../../sdk/rust/plugin-sdk", features = ["repository-test-support"] }
 flume = "=0.12.0"
 bytes.workspace = true
-tokio = { version = "=1.53.1", features = ["macros", "process"] }
+tokio = { version = "=1.54.2", features = ["macros", "process"] }
 base64.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
@@ -74,3 +76,6 @@ required-features = ["repository-test-support"]
 name = "mqtt_process"
 path = "tests/mqtt_process.rs"
 required-features = ["repository-test-support"]
+
+# Plugins use the default Cargo lints independently of the Runner.
+[lints]

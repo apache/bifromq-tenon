@@ -40,8 +40,9 @@ use std::io;
 use std::os::fd::AsFd;
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::{self, JoinHandle};
-use tokio::io::unix::AsyncFd;
+use tokio::io::AsyncReadExt;
 use tokio::net::UnixStream;
+use tokio::net::unix::pipe;
 use tokio::sync::mpsc as asynchronous;
 use tokio::task::{AbortHandle, JoinSet};
 use tokio_stream::wrappers::ReceiverStream;
@@ -62,8 +63,6 @@ impl ControlConnection {
         failed: FailureBoundary,
     ) -> io::Result<Self> {
         let input = std::io::stdin().as_fd().try_clone_to_owned()?;
-        let flags = rustix::fs::fcntl_getfl(&input)?;
-        rustix::fs::fcntl_setfl(&input, flags | rustix::fs::OFlags::NONBLOCK)?;
         let (commands, receiver) = asynchronous::channel(1);
         let (attached, ready) = mpsc::sync_channel(0);
         let worker = thread::Builder::new()
@@ -80,7 +79,7 @@ impl ControlConnection {
                     }
                 };
                 let result = runtime.block_on(async {
-                    let input = AsyncFd::new(input)?;
+                    let input = pipe::Receiver::from_owned_fd(input)?;
                     let executor = TrackedExecutor::default();
                     let mut metrics = JoinSet::new();
                     let stop_metrics = metrics.spawn(metrics::run(path.clone(), launch_id.clone(), executor.clone()));
@@ -294,17 +293,14 @@ async fn control_session(
     }
 }
 
-async fn watch_stdin(input: AsyncFd<std::os::fd::OwnedFd>) -> Result<(), Error> {
+async fn watch_stdin(mut input: pipe::Receiver) -> Result<(), Error> {
     let mut byte = [0; 1];
     loop {
-        let mut ready = input.readable().await?;
-        match ready
-            .try_io(|input| rustix::io::read(input.get_ref(), &mut byte).map_err(io::Error::from))
-        {
-            Ok(Ok(0)) => return Err("Plugin parent stdin closed".into()),
-            Ok(Ok(_)) | Err(_) => {}
-            Ok(Err(error)) if error.kind() == io::ErrorKind::Interrupted => {}
-            Ok(Err(error)) => return Err(error.into()),
+        match input.read(&mut byte).await {
+            Ok(0) => return Err("Plugin parent stdin closed".into()),
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error.into()),
         }
     }
 }

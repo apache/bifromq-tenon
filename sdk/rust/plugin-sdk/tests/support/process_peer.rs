@@ -348,7 +348,7 @@ impl Peer {
             config,
             Program::Source(QueueOccupancy::Empty),
             None,
-            Some(executable),
+            Some(Command::new(executable)),
         )
         .await
     }
@@ -404,13 +404,13 @@ impl Peer {
     pub(super) async fn start_source_and_sink_binary(
         config: serde_json::Value,
         channels: fn(&Path) -> Vec<FlowChannel>,
-        executable: &Path,
+        command: Command,
     ) -> Result<Self, Error> {
         Self::launch(
             config,
             Program::SourceAndSink(Channels::Named(channels)),
             None,
-            Some(executable),
+            Some(command),
         )
         .await
     }
@@ -541,7 +541,7 @@ impl Peer {
         mut config: serde_json::Value,
         program: Program,
         existing_queues: Option<&Path>,
-        executable: Option<&Path>,
+        command: Option<Command>,
     ) -> Result<Self, Error> {
         // A short UDS path also works under macOS's socket path limit.
         let directory = tempfile::Builder::new()
@@ -634,7 +634,7 @@ impl Peer {
                 queue(&path, 256, 64)?;
             }
         }
-        if matches!(program, Program::SourceAndSink(..)) && executable.is_none() {
+        if matches!(program, Program::SourceAndSink(..)) && command.is_none() {
             config["resource"] = directory
                 .path()
                 .join("connection")
@@ -664,10 +664,8 @@ impl Peer {
                     let _ = stopped.await;
                 }),
         );
-        let binary = if let Some(executable) = executable {
-            executable.as_os_str().to_owned()
-        } else {
-            match &program {
+        let mut command = command.unwrap_or_else(|| {
+            Command::new(match &program {
                 Program::Source(_) => {
                     std::env::var_os("TENON_TEST_SOURCE_BINARY").unwrap_or_else(|| {
                         option_env!("CARGO_BIN_EXE_source-process-fixture")
@@ -682,8 +680,8 @@ impl Peer {
                             .unwrap_or_default()
                             .into()
                     }),
-            }
-        };
+            })
+        });
         let mut sdk_config = serde_json::json!({
             "workingDirectory": working.to_string_lossy(),
             "controlSocket": socket.to_string_lossy(),
@@ -707,7 +705,6 @@ impl Peer {
                     .collect(),
             );
         }
-        let mut command = Command::new(binary);
         command
             .arg("--sdk-config")
             .arg(serde_json::to_string(&sdk_config)?);

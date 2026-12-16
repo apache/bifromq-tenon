@@ -103,6 +103,11 @@
       "expectedErrorCode": "tenon_document.json_syntax_invalid"
     },
     {
+      "name": "JSON5 hexadecimal string escape is rejected",
+      "source": "{\"value\":\"\\x41\"}",
+      "expectedErrorCode": "tenon_document.json_syntax_invalid"
+    },
+    {
       "name": "Shell comment is rejected",
       "source": "{\"value\":1} # comment",
       "expectedErrorCode": "tenon_document.json_syntax_invalid"

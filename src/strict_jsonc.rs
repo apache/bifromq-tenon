@@ -29,15 +29,10 @@ use std::str::{FromStr, Utf8Error, from_utf8};
 
 const STRICT_JSONC_OPTIONS: ParseOptions = ParseOptions {
     allow_comments: true,
-    allow_loose_object_property_names: false,
-    allow_trailing_commas: false,
-    allow_missing_commas: false,
-    allow_single_quoted_strings: false,
-    allow_hexadecimal_numbers: false,
-    allow_unary_plus_numbers: false,
+    ..STRICT_JSON_OPTIONS
 };
 
-const STRICT_JSON_OPTIONS: ParseOptions = ParseOptions {
+pub(crate) const STRICT_JSON_OPTIONS: ParseOptions = ParseOptions {
     allow_comments: false,
     allow_loose_object_property_names: false,
     allow_trailing_commas: false,
@@ -45,6 +40,9 @@ const STRICT_JSON_OPTIONS: ParseOptions = ParseOptions {
     allow_single_quoted_strings: false,
     allow_hexadecimal_numbers: false,
     allow_unary_plus_numbers: false,
+    allow_bare_decimal_point_numbers: false,
+    allow_non_finite_numbers: false,
+    allow_extended_string_escapes: false,
 };
 
 #[derive(Debug)]

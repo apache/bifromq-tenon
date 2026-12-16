@@ -41,6 +41,9 @@ pub(super) fn parse(bytes: &[u8]) -> io::Result<Value> {
             allow_single_quoted_strings: false,
             allow_hexadecimal_numbers: false,
             allow_unary_plus_numbers: false,
+            allow_bare_decimal_point_numbers: false,
+            allow_non_finite_numbers: false,
+            allow_extended_string_escapes: false,
         },
     )
     .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;

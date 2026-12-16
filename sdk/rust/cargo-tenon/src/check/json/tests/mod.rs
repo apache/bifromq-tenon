@@ -37,6 +37,8 @@ fn malformed_json_and_extensions_are_rejected() {
         b"{\"a\":0x10}",
         b"{\"a\":01}",
         b"{\"a\":1.}",
+        br#"{"a":Infinity}"#,
+        br#"{"a":"\x41"}"#,
         b"{\"a\":1e}",
     ] {
         assert!(parse(input).is_err(), "Accepted invalid input: {input:?}");

@@ -70,7 +70,6 @@ const PLUGIN_CONTROL_SOCKET_NAME: &str = "control.sock";
 ///
 /// Startup failures are rendered to stderr and represented by a non-zero process
 /// exit code. Each process boundary retains its structured error internally.
-#[must_use]
 pub fn run_main() -> ExitCode {
     run_main_with(|_| Ok(RunnerHooks::default()))
 }
@@ -80,7 +79,6 @@ pub fn run_main() -> ExitCode {
 /// The callback receives the fully validated, frozen configuration before Store
 /// recovery and returns the three hooks. It is never called in a Pipeline subprocess.
 /// Initialization failures produce a non-zero exit code without opening the API.
-#[must_use]
 pub fn run_main_with(
     initialize: impl FnOnce(&RunnerConfig) -> Result<RunnerHooks, Box<dyn Error>>,
 ) -> ExitCode {

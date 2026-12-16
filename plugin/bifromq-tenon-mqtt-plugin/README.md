@@ -40,7 +40,10 @@ See [`config.schema.json`](config.schema.json) for all settings. Omit `source`, 
     "subscriptions": [
       {
         "filter": "site/a/#",
-        "qos": 1
+        "qos": 1,
+        "userProperties": [
+          { "name": "source", "value": "bridge-a" }
+        ]
       }
     ],
     "maxPendingMessages": 32
@@ -52,11 +55,13 @@ See [`config.schema.json`](config.schema.json) for all settings. Omit `source`, 
 }
 ```
 
-`endpoint` accepts `mqtt://` and `mqtts://` URLs. The plugin uses MQTT 5; TLS uses the platform trust store. Set `clientIdPrefix` so that all channel client IDs are unique on the broker. Sink records use the client with the same channel index.
+`endpoint` accepts `mqtt://` and `mqtts://` URLs. The plugin uses MQTT 5. For `mqtts://`, Rustls uses AWS-LC, supports TLS 1.2 and 1.3, and verifies the broker against the platform trust store by default. Set `clientIdPrefix` so that all channel client IDs are unique on the broker. Sink records use the client with the same channel index.
 
 A new plugin process starts a clean MQTT session. Reconnects within that process use `session.cleanStart` (default `false`) and the configured session expiry (default 24 hours). A process restart discards the prior broker session and its queued offline messages.
 
 Source subscriptions apply to every channel client. After reconnecting, the plugin restores them when the broker has no session, or retries subscriptions that were not confirmed. A rejected subscription or a SUBACK timeout of 30 seconds fails the plugin. Check broker connectivity and actual message delivery separately from Tenon's `running` status.
+
+Each subscription can include MQTT 5 `userProperties`. The plugin sends them in SUBSCRIBE in array order and preserves repeated names. Replayed and restored subscriptions carry the same properties. An omitted or empty list sends no user properties.
 
 Source subscriptions support MQTT QoS 0, 1 and 2.
 

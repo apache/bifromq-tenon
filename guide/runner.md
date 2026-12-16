@@ -82,6 +82,8 @@ Without `http.tls`, the configured port is HTTP. Set `http.tls` to the following
 }
 ```
 
+HTTPS supports TLS 1.2 and TLS 1.3. Rustls uses AWS-LC and offers the hybrid `X25519MLKEM768` key exchange for TLS 1.3. The negotiated group depends on the client.
+
 Certificate and key paths are absolute. The server certificate comes first in the PEM chain. The private key is unencrypted PEM in PKCS#8, PKCS#1 or SEC1 format. `clientCaFile` is optional: when present every HTTP connection requires a trusted client certificate; when absent only the server has a TLS identity. The positive handshake timeout defaults to 10 seconds and is not renewed by partial input. TLS configuration creates an HTTPS-only listener, with no plaintext fallback or redirect.
 
 Materials are read once. Rotation requires a restart. There is no online revocation or live certificate reload; existing authenticated connections are not reauthenticated. HTTP authorization is a separate [extension](runner-extensions.md). The default Runner has no request authorization and uses plaintext Document storage. A trusted management network, reverse proxy, client-certificate policy or custom distribution must provide the required deployment controls. Native plugins are trusted code, not untrusted sandboxed applications.

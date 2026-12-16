@@ -20,7 +20,7 @@ name = "tenon"
 default-run = "tenon"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 license = "Apache-2.0"
 repository = "https://github.com/apache/incubator-bifromq-tenon"
 publish = false
@@ -95,7 +95,7 @@ resolver = "3"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 license = "Apache-2.0"
 repository = "https://github.com/apache/incubator-bifromq-tenon"
 publish = false
@@ -107,48 +107,48 @@ debug = "line-tables-only"
 tenon-process-metrics = { path = "sdk/rust/process-metrics", version = "=0.1.0" }
 tenon-ipc = { path = "sdk/rust/ipc", version = "=0.1.0" }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
-base64 = { version = "=0.23.0", default-features = false, features = ["std"] }
-bytes = "=1.12.1"
+base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
+bytes = "=1.12.2"
 cpu-time = "=1.0.0"
 criterion = { version = "=0.8.2", default-features = false }
-flate2 = { version = "=1.1.9", default-features = false, features = ["rust_backend"] }
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
-getrandom = { version = "=0.3.4", features = ["std"] }
-hyper = { version = "=1.11.1", default-features = false, features = ["http1", "http2", "client", "server"] }
-hyper-util = { version = "=0.1.20", default-features = false, features = ["tokio", "service", "client", "http1"] }
-jsonc-parser = { version = "=0.33.0", default-features = false }
-jsonschema = { version = "=0.53.0", default-features = false, features = ["idna"] }
-libc = "=0.2.186"
-loom = { version = "=0.7.2", default-features = false }
-memmap2 = "=0.9.11"
-mlua = { version = "=0.12.1", default-features = false, features = ["lua55", "vendored"] }
-opentelemetry = { version = "=0.32.0", default-features = false, features = ["metrics"] }
-opentelemetry-proto = { version = "=0.32.0", default-features = false, features = ["gen-tonic-messages", "metrics"] }
-opentelemetry_sdk = { version = "=0.32.1", default-features = false, features = ["metrics", "experimental_metrics_custom_reader"] }
-proptest = { version = "=1.11.0", default-features = false, features = ["std"] }
-prost = "=0.14.4"
-prost-build = "=0.14.4"
+getrandom = { version = "=0.4.4", features = ["std"] }
+hyper = { version = "=1.13.1", default-features = false, features = ["http1", "http2", "client", "server"] }
+hyper-util = { version = "=0.1.22", default-features = false, features = ["tokio", "service", "client", "http1"] }
+jsonc-parser = { version = "=0.34.2", default-features = false }
+jsonschema = { version = "=0.66.1", default-features = false, features = ["idna"] }
+libc = "=0.2.191"
+loom = { version = "=0.7.3", default-features = false }
+memmap2 = "=0.9.12"
+mlua = { version = "=0.12.3", default-features = false, features = ["lua55", "vendored"] }
+opentelemetry = { version = "=0.33.1", default-features = false, features = ["metrics"] }
+opentelemetry-proto = { version = "=0.33.1", default-features = false, features = ["gen-tonic-messages", "metrics"] }
+opentelemetry_sdk = { version = "=0.33.1", default-features = false, features = ["metrics", "experimental_metrics_custom_reader"] }
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+prost = "=0.14.6"
+prost-build = "=0.14.6"
 prost-reflect = "=0.16.5"
-prost-types = "=0.14.4"
-protoc-bin-vendored = "=3.2.0"
-rustix = { version = "=1.1.4", default-features = false, features = ["fs", "process", "std", "thread"] }
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
-sha2 = { version = "=0.11.0", default-features = false }
-tar = { version = "=0.4.46", default-features = false }
+prost-types = "=0.14.6"
+protoc-bin-vendored = "=3.3.0"
+rustix = { version = "=1.1.6", default-features = false, features = ["fs", "process", "std", "thread"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["arbitrary_precision"] }
+sha2 = { version = "=0.11.3", default-features = false }
+tar = { version = "=0.4.47", default-features = false }
 tempfile = "=3.27.0"
-tokio = { version = "=1.53.1", default-features = false, features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
-tokio-util = { version = "=0.7.19", default-features = false, features = ["rt"] }
+tokio = { version = "=1.54.2", default-features = false, features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
+tokio-util = { version = "=0.7.20", default-features = false, features = ["rt"] }
 tower = { version = "=0.5.3", default-features = false, features = ["util"] }
-tokio-rustls = { version = "=0.26.5", default-features = false, features = ["ring", "tls12"] }
-tokio-stream = { version = "=0.1.17", default-features = false, features = ["net", "sync"] }
-tonic = { version = "=0.14.6", default-features = false, features = ["codegen", "router", "transport"] }
-tonic-prost = "=0.14.6"
-tonic-prost-build = { version = "=0.14.6", default-features = false, features = ["transport"] }
-utoipa = { version = "=5.5.0", default-features = false, features = ["macros"] }
-utoipa-axum = { version = "=0.2.0", default-features = false }
-zeroize = { version = "=1.9.0", default-features = false, features = ["alloc"] }
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+tokio-stream = { version = "=0.1.19", default-features = false, features = ["net", "sync"] }
+tonic = { version = "=0.14.11", default-features = false, features = ["codegen", "router", "transport"] }
+tonic-prost = "=0.14.11"
+tonic-prost-build = { version = "=0.14.11", default-features = false, features = ["transport"] }
+utoipa = { version = "=6.0.0", default-features = false, features = ["macros"] }
+utoipa-axum = { version = "=0.3.0", default-features = false }
+zeroize = { version = "=1.9.2", default-features = false, features = ["alloc"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

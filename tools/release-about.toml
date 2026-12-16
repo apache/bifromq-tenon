@@ -20,35 +20,54 @@
 accepted = ["Apache-2.0", "MIT", "BSD-3-Clause", "BSD-2-Clause", "ISC", "Unicode-3.0", "Zlib", "MIT-0", "0BSD", "BSL-1.0"]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
-workarounds = ["ring"]
 
-# jsonschema-regex 0.53.0: license omitted from the published crate.
+# AWS-LC ships multiple licenses and their attribution notices in one file per crate.
+[aws-lc-rs.clarify]
+license = "ISC AND (Apache-2.0 OR ISC)"
+[[aws-lc-rs.clarify.files]]
+path = "LICENSE"
+checksum = "b50b376e7d24a0598488b730c3034ffcd0b58dd36c0913a24b9903a3cfd04bf7"
+
+[aws-lc-sys.clarify]
+license = "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)"
+[[aws-lc-sys.clarify.files]]
+path = "LICENSE"
+checksum = "728536b4160e051f86d7c9c388f704866b3d512cd7df97ac3516c65279523c4e"
+
+# jsonschema-graph 0.66.1: license omitted from the published crate.
+[jsonschema-graph.clarify]
+license = "MIT"
+[[jsonschema-graph.clarify.git]]
+path = "LICENSE"
+checksum = "117829c3ca21efb132d81a44b55363d395ab8eea18526873bc828da4c0e5f038"
+
+# jsonschema-regex 0.66.1: license omitted from the published crate.
 [jsonschema-regex.clarify]
 license = "MIT"
 [[jsonschema-regex.clarify.git]]
 path = "LICENSE"
 checksum = "117829c3ca21efb132d81a44b55363d395ab8eea18526873bc828da4c0e5f038"
 
-# jsonschema-value 0.53.0: license omitted from the published crate.
+# jsonschema-value 0.66.1: license omitted from the published crate.
 [jsonschema-value.clarify]
 license = "MIT"
 [[jsonschema-value.clarify.git]]
 path = "LICENSE"
 checksum = "117829c3ca21efb132d81a44b55363d395ab8eea18526873bc828da4c0e5f038"
 
-# mlua-sys 0.12.0: license omitted from the published crate.
+# mlua-sys 0.14.0: license omitted from the published crate.
 [mlua-sys.clarify]
 license = "MIT"
 [[mlua-sys.clarify.git]]
 path = "LICENSE"
 checksum = "63b61a30d3e3abcfcb1bda4b99f4eea9fdb7d6ab05fbc513461fef6cf89baf29"
 
-# tonic-prost 0.14.6: license omitted from the published crate.
+# tonic-prost 0.14.11: license omitted from the published crate.
 [tonic-prost.clarify]
 license = "MIT"
 [[tonic-prost.clarify.git]]
 path = "LICENSE"
-checksum = "e24a56698aa6feaf3a02272b3624f9dc255d982970c5ed97ac4525a95056a5b3"
+checksum = "5c686e0f7978412b49187ae0e9f77e9b52eea9d8d2e6c0de8694b35817d873b1"
 
 # uuid-simd 0.8.0: license omitted from the published crate.
 [uuid-simd.clarify]

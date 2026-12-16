@@ -19,7 +19,7 @@
 name = "bifromq-tenon-stdout-sink-plugin"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 license = "Apache-2.0"
 publish = false
 
@@ -32,8 +32,11 @@ interface = "sink"
 [dependencies]
 tenon-plugin-sdk = { path = "../../sdk/rust/plugin-sdk", version = "=0.1.0" }
 
-time = { version = "=0.3.47", default-features = false, features = ["std", "formatting", "macros"] }
+time = { version = "=0.3.55", default-features = false, features = ["std", "formatting", "macros"] }
 
 [build-dependencies]
-prost-build = "=0.14.4"
-protoc-bin-vendored = "=3.2.0"
+prost-build = "=0.14.6"
+protoc-bin-vendored = "=3.3.0"
+
+# Plugins use the default Cargo lints independently of the Runner.
+[lints]

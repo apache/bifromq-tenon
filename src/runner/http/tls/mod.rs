@@ -42,6 +42,7 @@ pub(crate) fn load(settings: &HttpTlsConfig) -> Result<TlsServerConfig, TlsIdent
         .map_err(TlsIdentityError::Certificate)?;
     let key = PrivateKeyDer::from_pem_file(&settings.private_key_file)
         .map_err(TlsIdentityError::PrivateKey)?;
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let verifier = match &settings.client_ca_file {
         Some(path) => {
             let mut roots = RootCertStore::empty();
@@ -52,13 +53,15 @@ pub(crate) fn load(settings: &HttpTlsConfig) -> Result<TlsServerConfig, TlsIdent
                     .add(certificate.map_err(TlsIdentityError::ClientCaFile)?)
                     .map_err(TlsIdentityError::ClientCaCertificate)?;
             }
-            WebPkiClientVerifier::builder(Arc::new(roots))
+            WebPkiClientVerifier::builder_with_provider(Arc::new(roots), Arc::clone(&provider))
                 .build()
                 .map_err(TlsIdentityError::ClientVerifier)?
         }
         None => WebPkiClientVerifier::no_client_auth(),
     };
-    let mut config = ServerConfig::builder()
+    let mut config = ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(TlsIdentityError::Identity)?
         .with_client_cert_verifier(verifier)
         .with_single_cert(certificates, key)
         .map_err(TlsIdentityError::Identity)?;

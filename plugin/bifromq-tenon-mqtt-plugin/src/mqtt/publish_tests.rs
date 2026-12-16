@@ -413,6 +413,7 @@ fn source_ack_and_qos_zero_progress_with_receive_maximum_one() {
         &[Subscription {
             filter: "input/#".into(),
             qos: 2,
+            user_properties: Vec::new(),
         }],
     );
     client.owner.control.lock().unwrap().activate();
