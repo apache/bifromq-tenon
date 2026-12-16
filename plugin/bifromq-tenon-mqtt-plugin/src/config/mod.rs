@@ -75,12 +75,21 @@ pub struct SourceConfig {
     #[serde(default = "default_pending_messages")]
     pub max_pending_messages: usize,
 }
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
+pub struct SubscriptionProperty {
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Subscription {
     pub filter: String,
     #[serde(default = "default_qos")]
     pub qos: u8,
+    #[serde(default)]
+    pub user_properties: Vec<SubscriptionProperty>,
 }
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -174,6 +183,52 @@ mod tests {
         assert!(Config::parse(&invalid).is_err());
         let invalid_pending = serde_json::json!({"endpoint":"mqtt://localhost","clientIdPrefix":"site-","source":{"subscriptions":[{"filter":"a/#"}],"maxPendingMessages":0}});
         assert!(Config::parse(&invalid_pending).is_err());
+    }
+
+    #[test]
+    fn subscription_user_properties_preserve_order_and_duplicates() {
+        let config = Config::parse(&serde_json::json!({
+            "endpoint": "mqtt://localhost",
+            "clientIdPrefix": "site-",
+            "source": {
+                "subscriptions": [{
+                    "filter": "input/#",
+                    "userProperties": [
+                        {"name": "x", "value": "first"},
+                        {"name": "y", "value": "second"},
+                        {"name": "x", "value": "third"}
+                    ]
+                }]
+            }
+        }))
+        .expect("valid config");
+        let properties = &config.source.unwrap().subscriptions[0].user_properties;
+        assert_eq!(
+            properties,
+            &[
+                SubscriptionProperty {
+                    name: "x".into(),
+                    value: "first".into()
+                },
+                SubscriptionProperty {
+                    name: "y".into(),
+                    value: "second".into()
+                },
+                SubscriptionProperty {
+                    name: "x".into(),
+                    value: "third".into()
+                },
+            ]
+        );
+        let unknown = serde_json::json!({
+            "endpoint": "mqtt://localhost",
+            "clientIdPrefix": "site-",
+            "source": {"subscriptions": [{
+                "filter": "input/#",
+                "userProperties": [{"name": "x", "value": "1", "extra": true}]
+            }]}
+        });
+        assert!(Config::parse(&unknown).is_err());
     }
 
     #[test]

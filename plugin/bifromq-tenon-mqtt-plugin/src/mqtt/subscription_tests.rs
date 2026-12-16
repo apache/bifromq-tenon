@@ -51,6 +51,7 @@ impl RunningClient {
         let running = Self::dormant(&[Subscription {
             filter: "input/#".into(),
             qos: 1,
+            user_properties: Vec::new(),
         }]);
         running.control.lock().unwrap().activate();
         running
@@ -155,6 +156,10 @@ impl RunningClient {
         };
         assert_eq!(subscribe.filters.len(), 1);
         assert_eq!(subscribe.filters[0].path, "input/#");
+        assert!(
+            subscribe.properties.is_none(),
+            "default subscription must not carry properties"
+        );
         send(
             stream,
             Packet::SubAck(SubAck {
@@ -238,6 +243,7 @@ fn individual_subscriptions_fit_broker_packet_limit() {
         .map(|i| Subscription {
             filter: format!("input/{i}"),
             qos: 1,
+            user_properties: Vec::new(),
         })
         .collect();
     let running = RunningClient::dormant(&filters);
@@ -268,11 +274,154 @@ fn individual_subscriptions_fit_broker_packet_limit() {
     running.barrier(&mut stream);
 }
 
+fn assert_subscription_properties(subscribe: &v5::Subscribe, expected: &[(&str, &str)]) {
+    let properties = subscribe.properties.as_ref().expect("SUBSCRIBE properties");
+    assert_eq!(properties.id, None);
+    let actual: Vec<_> = properties
+        .user_properties
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn subscription_user_properties_keep_order_and_duplicates() {
+    let properties = vec![
+        crate::config::SubscriptionProperty {
+            name: "pub_ctx_fw_flags".into(),
+            value: "102".into(),
+        },
+        crate::config::SubscriptionProperty {
+            name: "repeat".into(),
+            value: "first".into(),
+        },
+        crate::config::SubscriptionProperty {
+            name: "repeat".into(),
+            value: "second".into(),
+        },
+    ];
+    let running = RunningClient::dormant(&[Subscription {
+        filter: "input/#".into(),
+        qos: 1,
+        user_properties: properties,
+    }]);
+    running.control.lock().unwrap().activate();
+    let mut stream = running.connect(false);
+    let Packet::Subscribe(subscribe) = receive(&mut stream) else {
+        panic!("expected SUBSCRIBE")
+    };
+    assert_subscription_properties(
+        &subscribe,
+        &[
+            ("pub_ctx_fw_flags", "102"),
+            ("repeat", "first"),
+            ("repeat", "second"),
+        ],
+    );
+    send(
+        &mut stream,
+        Packet::SubAck(SubAck {
+            pkid: subscribe.pkid,
+            return_codes: vec![SubscribeReasonCode::Success(QoS::AtLeastOnce)],
+            properties: None,
+        }),
+    );
+    running.barrier(&mut stream);
+}
+
+#[test]
+fn subscription_user_properties_survive_replay_and_session_restore() {
+    let properties = vec![
+        crate::config::SubscriptionProperty {
+            name: "pub_ctx_fw_flags".into(),
+            value: "102".into(),
+        },
+        crate::config::SubscriptionProperty {
+            name: "repeat".into(),
+            value: "first".into(),
+        },
+        crate::config::SubscriptionProperty {
+            name: "repeat".into(),
+            value: "second".into(),
+        },
+    ];
+    let expected = [
+        ("pub_ctx_fw_flags", "102"),
+        ("repeat", "first"),
+        ("repeat", "second"),
+    ];
+    let running = RunningClient::dormant(&[Subscription {
+        filter: "input/#".into(),
+        qos: 1,
+        user_properties: properties,
+    }]);
+    running.control.lock().unwrap().activate();
+    let mut stream = running.connect(false);
+    let Packet::Subscribe(subscribe) = receive(&mut stream) else {
+        panic!("expected initial SUBSCRIBE")
+    };
+    assert_subscription_properties(&subscribe, &expected);
+    drop(stream);
+
+    let mut stream = running.connect(true);
+    let Packet::Subscribe(replayed) = receive(&mut stream) else {
+        panic!("expected replayed SUBSCRIBE")
+    };
+    assert_subscription_properties(&replayed, &expected);
+    send(
+        &mut stream,
+        Packet::SubAck(SubAck {
+            pkid: replayed.pkid,
+            return_codes: vec![SubscribeReasonCode::Success(QoS::AtLeastOnce)],
+            properties: None,
+        }),
+    );
+    drop(stream);
+
+    let mut stream = running.connect(false);
+    let Packet::Subscribe(restored) = receive(&mut stream) else {
+        panic!("expected restored SUBSCRIBE")
+    };
+    assert_subscription_properties(&restored, &expected);
+    send(
+        &mut stream,
+        Packet::SubAck(SubAck {
+            pkid: restored.pkid,
+            return_codes: vec![SubscribeReasonCode::Success(QoS::AtLeastOnce)],
+            properties: None,
+        }),
+    );
+    running.barrier(&mut stream);
+}
+
+#[test]
+fn oversized_subscription_property_fails_instead_of_reconnecting_forever() {
+    let mut running = RunningClient::dormant(&[Subscription {
+        filter: "input/#".into(),
+        qos: 1,
+        user_properties: vec![crate::config::SubscriptionProperty {
+            name: "large".into(),
+            value: "a".repeat(300),
+        }],
+    }]);
+    running.control.lock().unwrap().activate();
+    let _stream = running.connect_with_properties(
+        false,
+        Some(v5::ConnAckProperties {
+            max_packet_size: Some(256),
+            ..connack_properties()
+        }),
+    );
+    running.fail("maximum packet size");
+}
+
 #[test]
 fn qos_two_pubrel_finishes_after_session_resume() {
     let running = RunningClient::dormant(&[Subscription {
         filter: "input/#".into(),
         qos: 2,
+        user_properties: Vec::new(),
     }]);
     running.control.lock().unwrap().activate();
     let mut stream = running.connect(false);
@@ -315,6 +464,7 @@ fn qos_two_replayed_publish_does_not_repeat_delivery_or_ack_before_completion() 
     let running = RunningClient::dormant(&[Subscription {
         filter: "input/#".into(),
         qos: 2,
+        user_properties: Vec::new(),
     }]);
     running.control.lock().unwrap().activate();
     let mut stream = running.connect(false);
@@ -345,6 +495,7 @@ fn lost_session_accepts_a_new_qos_two_publish_with_the_old_identifier() {
     let running = RunningClient::dormant(&[Subscription {
         filter: "input/#".into(),
         qos: 2,
+        user_properties: Vec::new(),
     }]);
     running.control.lock().unwrap().activate();
     let mut stream = running.connect(false);
@@ -417,6 +568,7 @@ fn activation_after_connect_wakes_event_loop_and_subscribes() {
     let running = RunningClient::dormant(&[Subscription {
         filter: "input/#".into(),
         qos: 1,
+        user_properties: Vec::new(),
     }]);
     let mut stream = running.connect(false);
     running.barrier(&mut stream);
@@ -540,6 +692,7 @@ fn individual_subscription_rejection_reports_the_filter_index() {
         .map(|i| Subscription {
             filter: format!("input/{i}"),
             qos: 1,
+            user_properties: Vec::new(),
         })
         .collect();
     let mut running = RunningClient::dormant(&filters);
@@ -573,6 +726,7 @@ fn partially_confirmed_subscription_set_continues_after_reconnect() {
         .map(|index| Subscription {
             filter: format!("input/{index}"),
             qos: 1,
+            user_properties: Vec::new(),
         })
         .collect();
     let running = RunningClient::dormant(&filters);
@@ -700,6 +854,7 @@ fn one_oversized_subscription_fails_instead_of_reconnecting_forever() {
     let mut running = RunningClient::dormant(&[Subscription {
         filter: "a".repeat(300),
         qos: 1,
+        user_properties: Vec::new(),
     }]);
     running.control.lock().unwrap().activate();
     let _stream = running.connect_with_properties(
@@ -717,6 +872,7 @@ fn completion_bursts_survive_disconnect_and_broker_replay() {
     let running = RunningClient::dormant(&[Subscription {
         filter: "input/#".into(),
         qos: 2,
+        user_properties: Vec::new(),
     }]);
     running.control.lock().unwrap().activate();
     let mut stream = running.connect(false);

@@ -40,7 +40,10 @@ See [`config.schema.json`](config.schema.json) for all settings. Omit `source`, 
     "subscriptions": [
       {
         "filter": "site/a/#",
-        "qos": 1
+        "qos": 1,
+        "userProperties": [
+          { "name": "source", "value": "bridge-a" }
+        ]
       }
     ],
     "maxPendingMessages": 32
@@ -57,6 +60,8 @@ See [`config.schema.json`](config.schema.json) for all settings. Omit `source`, 
 A new plugin process starts a clean MQTT session. Reconnects within that process use `session.cleanStart` (default `false`) and the configured session expiry (default 24 hours). A process restart discards the prior broker session and its queued offline messages.
 
 Source subscriptions apply to every channel client. After reconnecting, the plugin restores them when the broker has no session, or retries subscriptions that were not confirmed. A rejected subscription or a SUBACK timeout of 30 seconds fails the plugin. Check broker connectivity and actual message delivery separately from Tenon's `running` status.
+
+Each subscription can include MQTT 5 `userProperties`. The plugin sends them in SUBSCRIBE in array order and preserves repeated names. Replayed and restored subscriptions carry the same properties. An omitted or empty list sends no user properties.
 
 Source subscriptions support MQTT QoS 0, 1 and 2.
 

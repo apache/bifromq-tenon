@@ -19,7 +19,9 @@
 
 //! Owns subscription intent; rumqttc owns packet identifiers and reconnect replay.
 use super::{Error, Subscription, qos};
-use rumqttc::{AsyncClient, ClientError, Event, EventLoop, Incoming, Outgoing};
+use rumqttc::{
+    AsyncClient, ClientError, Event, EventLoop, Incoming, Outgoing, SubscribeProperties,
+};
 use std::future::Future;
 use std::pin::Pin;
 use std::task::{Context, Poll};
@@ -30,7 +32,7 @@ const ACK_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(crate) struct SubscriptionControl {
     client: AsyncClient,
-    filters: Vec<Subscription>,
+    subscriptions: Vec<Subscription>,
     phase: Phase,
     online: bool,
     subscribe_index: usize,
@@ -45,7 +47,7 @@ impl SubscriptionControl {
     pub(crate) fn new(client: AsyncClient, subscriptions: &[Subscription]) -> Self {
         Self {
             client,
-            filters: subscriptions.to_vec(),
+            subscriptions: subscriptions.to_vec(),
             phase: Phase::Dormant,
             online: false,
             subscribe_index: 0,
@@ -58,7 +60,7 @@ impl SubscriptionControl {
     }
 
     pub(crate) fn activate(&mut self) {
-        if self.phase == Phase::Dormant && !self.filters.is_empty() {
+        if self.phase == Phase::Dormant && !self.subscriptions.is_empty() {
             self.phase = Phase::Active;
             self.drive();
         }
@@ -106,27 +108,44 @@ impl SubscriptionControl {
         } else if !self.online || self.pending.is_some() {
             return;
         } else if self.phase == Phase::Active {
-            let Some(filter) = self.filters.get(self.subscribe_index) else {
+            let Some(subscription) = self.subscriptions.get(self.subscribe_index) else {
                 return;
             };
-            self.client
-                .try_subscribe_tracked(filter.filter.clone(), qos(filter.qos))
-                .map(|notice| {
-                    self.remote_subscriptions = true;
-                    self.pending = Some(Pending {
-                        operation: Operation::Subscribe,
-                        deadline: None,
-                        completion: Box::pin(async move {
-                            notice.wait_completion_async().await.map_err(Into::into)
-                        }),
-                    });
-                })
+            let properties =
+                (!subscription.user_properties.is_empty()).then(|| SubscribeProperties {
+                    id: None,
+                    user_properties: subscription
+                        .user_properties
+                        .iter()
+                        .map(|property| (property.name.clone(), property.value.clone()))
+                        .collect(),
+                });
+            let result = match properties {
+                Some(properties) => self.client.try_subscribe_with_properties_tracked(
+                    subscription.filter.clone(),
+                    qos(subscription.qos),
+                    properties,
+                ),
+                None => self
+                    .client
+                    .try_subscribe_tracked(subscription.filter.clone(), qos(subscription.qos)),
+            };
+            result.map(|notice| {
+                self.remote_subscriptions = true;
+                self.pending = Some(Pending {
+                    operation: Operation::Subscribe,
+                    deadline: None,
+                    completion: Box::pin(async move {
+                        notice.wait_completion_async().await.map_err(Into::into)
+                    }),
+                });
+            })
         } else if self.phase == Phase::Quiesced && self.remote_subscriptions {
-            let Some(filter) = self.filters.get(self.unsubscribe_index) else {
+            let Some(subscription) = self.subscriptions.get(self.unsubscribe_index) else {
                 return;
             };
             self.client
-                .try_unsubscribe_tracked(filter.filter.clone())
+                .try_unsubscribe_tracked(subscription.filter.clone())
                 .map(|notice| {
                     self.pending = Some(Pending {
                         operation: Operation::Unsubscribe,
@@ -177,7 +196,7 @@ impl SubscriptionControl {
                     self.subscribe_index += 1;
                 } else {
                     self.unsubscribe_index += 1;
-                    if self.unsubscribe_index == self.filters.len() {
+                    if self.unsubscribe_index == self.subscriptions.len() {
                         self.remote_subscriptions = false;
                         self.subscribe_index = 0;
                     }
